@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulatore rete interna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: strumento di lavoro della Direzione Commerciale, chiaro e pratico.
+   IDEA: la sala di controllo della rete: chi chiama, chi chiude, quanto produce, quanto costa.
+   PICTURE: grafico mensile dei contratti con la linea dell'obiettivo e la squadra che cresce.
+   COLOUR and TYPE: identità BuyCar24, blu notte #0A0D16, blu #3D85D7, arancio per gli avvisi; Inter.
+   LAYOUT: barra di navigazione fissa con il riepilogo sempre visibile; cinque pagine collegate allo stesso stato. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0c0f16);--card:light-dark(#fff,#151a24);--ink:light-dark(#0A0D16,#e8ebf1);--mute:light-dark(#5d6472,#9aa3b2);--line:light-dark(#e1e5eb,#273042);--blue:#3D85D7;--soft:light-dark(#e3eefb,#1a2a42);--navy:#0A0D16;--warn:#e07a1f;--ok:#2f8f5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px max(3vw,14px) 0}
+.top h1{font-size:18px;margin:0;font-weight:700}
+.sum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#b9c3d3;margin-left:auto}
+.sum b{color:#fff;font-size:15px}
+nav{display:flex;gap:2px;overflow-x:auto;padding:10px max(3vw,14px) 0}
+nav a{flex:none;color:#b9c3d3;text-decoration:none;font-weight:600;padding:11px 15px;border-radius:8px 8px 0 0;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{padding:20px max(3vw,14px) 48px;max-width:1280px;margin:0 auto}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 18px;max-width:75ch}
+h3{font-size:16px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.k b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.15}.k span{font-size:13px;color:var(--mute)}
+.k.main{background:var(--navy);color:#fff;border-color:var(--navy)}.k.main span{color:#b9c3d3}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.fld:last-of-type{border-bottom:0}
+.fld label{font-size:15px;line-height:1.3}.fld label small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.inp{display:flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px 10px 4px 4px;min-height:46px}
+.inp:focus-within{border-color:var(--blue)}
+.inp input[type=number]{width:112px;border:0;background:transparent;text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;padding:6px 4px}
+.inp input:focus-visible{outline:0}
+.inp span{min-width:16px;color:var(--mute);font-weight:600;font-size:15px}
+.grp{font-size:13px;font-weight:700;color:var(--blue);text-transform:none;margin:16px 0 2px}
+.cols.par{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
+select,input[type=number],input[type=text]{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--blue);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:8px;cursor:pointer;min-height:44px}
+button.pri{background:var(--blue);color:#fff}button.x{border-color:var(--line);min-height:36px;padding:4px 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:8px;font-size:13px;vertical-align:bottom}
+td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+tr.cur td{background:var(--soft)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--soft);color:var(--blue)}
+.tag.w{background:light-dark(#fdeedd,#2b1f12);color:var(--warn)}.tag.g{background:light-dark(#e3f3ea,#13261c);color:var(--ok)}
+.msg{padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px;border-left:4px solid var(--blue);background:var(--soft)}
+.msg.w{border-color:var(--warn);background:light-dark(#fdf0e3,#2a1e12)}.msg.g{border-color:var(--ok);background:light-dark(#e6f4ec,#13261c)}
+.funnel .row{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 80px;gap:10px;align-items:center;padding:5px 0}
+.bar{height:22px;background:var(--soft);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:5px}
+.funnel small{display:block;color:var(--mute);font-size:12px}.funnel .v{text-align:right;font-weight:700}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:13px;color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pick button{min-height:38px;padding:6px 11px;font-size:13px}.pick button.on{background:var(--blue);color:#fff}
+@media(max-width:600px){table{font-size:13px}.funnel .row{grid-template-columns:minmax(0,1fr) 70px}.funnel .bar{grid-column:1/-1}.sum{margin-left:0}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<div class="top"><h1>BuyCar24 · Simulatore della rete interna</h1><div class="sum" id="sum"></div></div>
+<nav id="nav">
+<a href="#panoramica">Panoramica</a><a href="#parametri">Parametri</a><a href="#risorse">Risorse e inserimenti</a><a href="#crescita">Crescita mese per mese</a><a href="#mese">Il singolo mese</a><a href="#settimane">Obiettivi settimanali</a><a href="#consulenti">Consulenti</a>
+</nav>
+</header>
+<main>
+
+<section id="v-panoramica">
+<h2>Quanto produce la rete interna nel 2027</h2>
+<p class="lead">Setter, Seller e consulenti a partita IVA che ricevono gli appuntamenti dalle Setter. Gli agenti esterni sono esclusi. Ogni pagina usa gli stessi dati: se cambi un parametro o un inserimento, tutto si aggiorna. Valori di partenza: ipotesi di lavoro del 27 novembre 2026.</p>
+<div class="kpis" id="pk"></div>
+<div class="card"><h3>Contratti al mese e cumulati</h3><div class="fig" id="f1"><svg></svg></div><p class="note">Barre: contratti del mese. Linea arancio: contratti cumulati. Tratteggio: obiettivo annuale.</p></div>
+<div class="card"><h3>Che cosa dicono i numeri</h3><div id="alerts"></div></div>
+</section>
+
+<section id="v-parametri" hidden>
+<h2>Parametri di lavoro</h2>
+<p class="lead">Scrivi i numeri o usa le frecce. Tutte le pagine si aggiornano subito e le scelte restano salvate in questo browser.</p>
+<div class="btns"><button id="reset">Ripristina i valori di partenza</button></div>
+<div class="cols" id="sliders"></div>
+</section>
+
+<section id="v-risorse" hidden>
+<h2>Risorse e inserimenti</h2>
+<p class="lead">Elenco delle persone e mese di ingresso. Le nuove Setter rendono il 50% nel primo mese, l’80% nel secondo e il 100% dal terzo; Seller e consulenti nuovi hanno metà agenda nel primo mese.</p>
+<div class="btns" id="presets"></div>
+<div class="btns"><button class="pri" data-add="S">+ Setter</button><button class="pri" data-add="FT">+ Seller a tempo pieno</button><button class="pri" data-add="PT">+ Seller part-time</button><button class="pri" data-add="C">+ Consulente a partita IVA</button></div>
+<div class="card"><h3>Squadra a fine mese</h3><div class="fig" id="f2" style="min-height:240px"><svg></svg></div></div>
+<div class="card"><div class="scroll"><table id="people"></table></div></div>
+</section>
+
+<section id="v-crescita" hidden>
+<h2>Crescita mese per mese</h2>
+<p class="lead">Contratti ogni 100 appuntamenti fissati, trimestre per trimestre. Il valore di partenza viene dai parametri (consulenze svolte × chiusura); l’aumento è un obiettivo da verificare.</p>
+<div class="btns" id="qbox"></div>
+<div class="card"><div class="scroll"><table id="plan"></table></div><p class="note">Clicca un mese per vederlo nel dettaglio. Costi: stipendi, Direzione Commerciale e compensi dei consulenti; premi di Setter e Seller esclusi. Il valore dei contratti è teorico, non fatturato.</p></div>
+</section>
+
+<section id="v-mese" hidden>
+<h2 id="mtitle">Il singolo mese</h2>
+<div class="pick" id="mpick"></div>
+<div class="kpis" id="mk"></div>
+<div class="card"><h3>Dalla chiamata al contratto</h3><div class="funnel" id="funnel"></div><div id="mmsg"></div></div>
+<div class="card"><h3>Chi chiude che cosa</h3><div class="scroll"><table id="closers"></table></div></div>
+</section>
+
+<section id="v-settimane" hidden>
+<h2 id="wtitle">Obiettivi settimanali</h2>
+<p class="lead">Gli obiettivi da controllare ogni settimana, persona per persona, ricavati dal piano del mese. Per ogni Setter e ogni Seller confronta il numero fatto con il numero atteso.</p>
+<div class="pick" id="wmpick"></div>
+<div class="pick" id="wpick"></div>
+<div class="kpis" id="wk"></div>
+<div class="card"><h3>Setter: obiettivi della settimana</h3><div class="scroll"><table id="wset"></table></div><p class="note" id="wsetn"></p></div>
+<div class="card"><h3>Seller e consulenti: obiettivi della settimana</h3><div class="scroll"><table id="wcl"></table></div><p class="note">Consulenze in agenda: appuntamenti assegnati in proporzione agli spazi di ciascuno. Consulenze svolte: in video o, se il rivenditore non si collega, al telefono.</p></div>
+<div class="card"><h3>Il mese settimana per settimana, tutta la squadra</h3><div class="scroll"><table id="wmonth"></table></div><p class="note">Giorni lavorativi del calendario 2027, festività escluse. Chiusure ipotizzate: dal 9 al 23 agosto e dal 24 dicembre. Settimane a cavallo di due mesi: qui conta solo la parte del mese scelto. Clicca una settimana per vederne il dettaglio.</p></div>
+</section>
+
+<section id="v-consulenti" hidden>
+<h2>Consulenti a partita IVA</h2>
+<p class="lead">Provvigioni del piano BuyCar24 sul valore annuo del contratto, a scaglioni mensili applicati a tutti i contratti del mese: 12% da 1 a 5, 15% da 6 a 15, 18% da 16 a 25, 20% da 26 a 30, 22% dal 31°. La base mensile è un anticipo sulle provvigioni: l’azienda paga il valore più alto fra le due. Impegno: 9 contratti nei primi tre mesi.</p>
+<div class="kpis" id="ck"></div>
+<div class="card"><h3>Provvigioni per numero di contratti</h3><div class="scroll"><table id="tiers"></table></div></div>
+<div class="card"><h3>Ogni consulente nei suoi primi tre mesi</h3><div class="scroll"><table id="cons"></table></div><p class="note">Bonus di continuità esclusi: le soglie partono da 30 contratti in tre mesi.</p></div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(v,d=0)=>{const n=Number(v)||0,t=Math.abs(n).toFixed(d).split('.');t[0]=t[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+t.join(',')};
+const eur=v=>fmt(Math.round(v))+' €';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const GG=[19,20,22,22,21,21,22,11,22,21,21,16], CO=[0.9,1,1,1,1,1,1,0.8,1,1,1,0.8], RS=[0.5,0.8,1];
+const ROLE={S:'Setter',FT:'Seller a tempo pieno',PT:'Seller part-time',C:'Consulente a partita IVA'};
+const tier=n=>n>=31?22:n>=26?20:n>=16?18:n>=6?15:12;
+const commOf=(n,val)=>n*val*tier(Math.round(n))/100;
+
+const SL=[
+ ['Setter','Il lavoro sui lead di ogni Setter, in una giornata tipo.',[['call','Chiamate al giorno per Setter',1,300,5,100,'',''],['risp','Rispondono',0,100,1,50,'%','sulle chiamate fatte'],['inter','Interessati',0,100,1,50,'%','sulle risposte'],['fiss','Appuntamenti fissati',0,100,1,20,'%','sugli interessati']]],
+ ['Agende e consulenze','Consulenze da 30 minuti, in video o al telefono.',[['sFT','Consulenze al giorno, Giulia e Seller a tempo pieno',1,20,1,8,'','8 ore'],['sPT','Consulenze al giorno, Alice e Seller part-time',1,10,1,4,'','4 ore'],['sC','Consulenze al giorno, consulente a partita IVA',1,20,1,8,'',''],['pres','Consulenze svolte',0,100,1,50,'%','sugli appuntamenti fissati'],['chiu','Contratti',0,100,0.5,6,'%','sulle consulenze svolte']]],
+ ['Economia','Valori mensili per persona, salvo l’obiettivo annuale.',[['can','Canone medio mensile',0,500,'any',70.57,'€',''],['base','Base mensile consulente',0,5000,50,1000,'€','anticipo sulle provvigioni'],['cS','Costo aziendale Setter',0,6000,'any',2471.59,'€',''],['cFT','Costo Seller a tempo pieno',0,6000,'any',2471.59,'€',''],['cPT','Costo Seller part-time',0,4000,'any',1235.8,'€',''],['cD','Direzione Commerciale',0,10000,'any',1500,'€',''],['target','Obiettivo di contratti nel 2027',0,5000,1,387,'','']]]];
+const DEF={};SL.forEach(g=>g[2].forEach(s=>DEF[s[0]]=s[5]));
+const team0=()=>[{n:'Antonella',r:'S',m:-12},{n:'Valeria Cascone',r:'S',m:-1},{n:'Denise Pingiori',r:'S',m:-1},{n:'Giulia',r:'FT',m:-12},{n:'Alice',r:'PT',m:-12}];
+const add=(t,r,m,k,lab)=>{for(let i=1;i<=k;i++)t.push({n:lab+' '+(t.filter(x=>x.r===r).length+1-(r==='S'?3:r==='C'?0:1)),r,m});return t};
+const PRE={
+ att:{t:'Solo organico attuale',f:()=>team0(),q:[3,3,3,3]},
+ gen:{t:'2 Setter e 4 consulenti a gennaio',f:()=>{let t=team0();add(t,'S',0,2,'Nuova Setter');add(t,'C',0,4,'Consulente');return t},q:[3,3,3,3]},
+ bp:{t:'Crescita verso 387 contratti',f:()=>{let t=team0();add(t,'S',0,2,'Nuova Setter');add(t,'C',0,2,'Consulente');add(t,'S',3,2,'Nuova Setter');add(t,'C',3,2,'Consulente');add(t,'S',6,2,'Nuova Setter');add(t,'C',6,1,'Consulente');add(t,'S',8,2,'Nuova Setter');add(t,'C',8,2,'Consulente');return t},q:[3,4,5,6]}};
+let S={p:{...DEF},team:PRE.bp.f(),q:[3,4,5,6],sel:5};
+try{const x=JSON.parse(localStorage.getItem('bc24sim2')||'null');if(x&&x.p&&x.team)S={...S,...x,p:{...DEF,...x.p}}}catch(e){}
+const save=()=>{try{localStorage.setItem('bc24sim2',JSON.stringify(S))}catch(e){}};
+
+/* ---------- modello ---------- */
+function model(){
+  const p=S.p, apS=p.call*p.risp/100*p.inter/100*p.fiss/100, val=p.can*12, out=[];
+  let cum=0;
+  for(let i=0;i<12;i++){
+    let eq=0,nS=0;const cl=[];
+    S.team.forEach((x,ix)=>{if(x.m>i)return;const k=i-x.m;
+      if(x.r==='S'){nS++;eq+=k<3?RS[k]:1}
+      else{const sl=x.r==='FT'?p.sFT:x.r==='PT'?p.sPT:p.sC;cl.push({x,ix,cap:sl*GG[i]*(k===0?0.5:1),k})}});
+    const app=eq*apS*GG[i]*CO[i], cap=cl.reduce((a,c)=>a+c.cap,0), booked=Math.min(app,cap);
+    const rate=S.q[Math.floor(i/3)]/100; let cost=nS*p.cS+p.cD, c=0;
+    cl.forEach(o=>{o.app=cap?booked*o.cap/cap:0;o.c=o.app*rate;c+=o.c;
+      if(o.x.r==='C'){o.comm=commOf(o.c,val);o.cost=Math.max(p.base,o.comm)}else{o.cost=o.x.r==='FT'?p.cFT:p.cPT;o.comm=0}cost+=o.cost});
+    cum+=c;
+    out.push({i,nS,eq,app,cap,booked,occ:cap?app/cap:0,rate,c,cum,cost,cl,held:booked*p.pres/100,calls:nS?eq*p.call*GG[i]*CO[i]:0,
+      nFT:cl.filter(o=>o.x.r==='FT').length,nPT:cl.filter(o=>o.x.r==='PT').length,nC:cl.filter(o=>o.x.r==='C').length});
+  }
+  const tot=cum, cost=out.reduce((a,o)=>a+o.cost,0);
+  return {out,tot,cost,apS,val};
+}
+
+/* ---------- viste ---------- */
+let R;
+function render(){
+  R=model();const p=S.p,o=R.out,last=o[11];
+  $('sum').innerHTML=`<span><b>${fmt(R.tot)}</b> contratti 2027</span><span><b>${last.nS} · ${last.nFT+last.nPT} · ${last.nC}</b> Setter · Seller · consulenti a dicembre</span><span><b>${eur(R.tot?R.cost/R.tot:0)}</b> per contratto</span>`;
+  // panoramica
+  $('pk').innerHTML=`<div class="k main"><b>${fmt(R.tot)}</b><span>contratti nel 2027 · ${fmt(R.tot/p.target*100)}% dell’obiettivo di ${fmt(p.target)}</span></div><div class="k"><b>${fmt(R.apS,1)}</b><span>appuntamenti al giorno per Setter</span></div><div class="k"><b>${fmt(S.q[0],1)}% → ${fmt(S.q[3],1)}%</b><span>contratti ogni 100 appuntamenti, primo e ultimo trimestre</span></div><div class="k"><b>${eur(R.cost)}</b><span>costo della rete interna nel 2027 · ${fmt(R.tot?R.cost/R.tot/R.val:0,1)} anni di canone per contratto</span></div>`;
+  let al='';const sat=o.filter(x=>x.occ>1.001).map(x=>M[x.i]),low=o.filter(x=>x.occ<0.6&&x.cap>0).map(x=>M[x.i]);
+  if(sat.length)al+=`<div class="msg w">Agende sature in ${sat.join(', ')}: alcuni appuntamenti restano senza consulenza. Servono più Seller o consulenti, oppure consulenze più brevi.</div>`;
+  if(low.length)al+=`<div class="msg w">Agende occupate meno del 60% in ${low.join(', ')}: mancano appuntamenti per chi chiude. Servono più Setter prima di altri venditori.</div>`;
+  const cons=consStats();const bad=cons.filter(c=>c.done&&c.c3<9);
+  if(cons.length)al+=bad.length?`<div class="msg w">${bad.length} consulenti su ${cons.length} non arrivano a 9 contratti nei primi tre mesi: hanno troppi pochi appuntamenti (pagina Consulenti).</div>`:`<div class="msg g">Tutti i consulenti superano i 9 contratti nei primi tre mesi.</div>`;
+  if(!sat.length&&!low.length)al+=`<div class="msg g">Setter e agende restano in equilibrio per tutto l’anno.</div>`;
+  al+=`<div class="msg">Per l’obiettivo di ${fmt(p.target)} contratti mancano ${fmt(Math.max(0,p.target-R.tot))} contratti. Leve: più Setter o più chiamate (pagine Risorse e Parametri), più consulenze svolte e più chiusure (Parametri e Crescita).</div>`;
+  $('alerts').innerHTML=al;
+  chart1();chart2();
+  // parametri
+  if($('apsn'))$('apsn').textContent=`Ogni Setter fissa ${fmt(R.apS,1)} appuntamenti al giorno: ${fmt(p.call)} chiamate × ${fmt(p.risp)}% × ${fmt(p.inter)}% × ${fmt(p.fiss)}%.`;
+  SL.forEach(g=>g[2].forEach(s=>{const e=$('s-'+s[0]);if(e&&document.activeElement!==e)e.value=+(+p[s[0]]).toFixed(2)}));
+  // risorse
+  $('presets').innerHTML='<span class="note" style="align-self:center">Scenari pronti:</span>'+Object.entries(PRE).map(([k,v])=>`<button data-pre="${k}">${v.t}</button>`).join('');
+  $('people').innerHTML='<tr><th>Nome</th><th>Ruolo</th><th>Ingresso</th><th class="n">Costo mensile</th><th></th></tr>'+S.team.map((x,i)=>`<tr><td><input type="text" data-name="${i}" value="${esc(x.n)}" aria-label="Nome"></td><td>${ROLE[x.r]}</td><td><select data-start="${i}" aria-label="Mese di ingresso">${x.m<0?`<option value="${x.m}" selected>Già in organico</option>`:''}${M.map((m,j)=>`<option value="${j}"${x.m===j?' selected':''}>${m} 2027</option>`).join('')}</select></td><td class="n">${x.r==='C'?'base '+eur(p.base):eur(x.r==='S'?p.cS:x.r==='FT'?p.cFT:p.cPT)}</td><td>${x.m<0?'':`<button class="x" data-del="${i}" aria-label="Elimina">Elimina</button>`}</td></tr>`).join('');
+  // crescita
+  const qb=['Primo trimestre','Secondo trimestre','Terzo trimestre','Quarto trimestre'];
+  $('qbox').innerHTML=qb.map((t,j)=>`<label style="display:flex;align-items:center;gap:6px">${t} <input type="number" min="0.5" max="20" step="0.5" data-q="${j}" value="${S.q[j]}" style="width:76px"> %</label>`).join('')+`<button id="qflat">Tutto l’anno al valore dei parametri (${fmt(p.pres*p.chiu/100,1)}%)</button>`;
+  $('plan').innerHTML='<tr><th>Mese 2027</th><th class="n">Setter</th><th class="n">Seller</th><th class="n">Consulenti</th><th class="n">Appuntamenti</th><th class="n">Spazi in agenda</th><th class="n">Agende occupate</th><th class="n">Contratti ogni 100</th><th class="n">Contratti</th><th class="n">Cumulati</th><th class="n">Costo del mese</th><th class="n">Costo per contratto</th></tr>'+o.map(x=>`<tr data-m="${x.i}" class="${x.i===S.sel?'cur':''}" style="cursor:pointer"><td>${M[x.i]}</td><td class="n">${x.nS}</td><td class="n">${x.nFT+x.nPT}</td><td class="n">${x.nC}</td><td class="n">${fmt(x.app)}</td><td class="n">${fmt(x.cap)}</td><td class="n"><span class="tag ${x.occ>1.001?'w':x.occ<0.6?'w':'g'}">${fmt(x.occ*100)}%</span></td><td class="n">${fmt(x.rate*100,1)}</td><td class="n"><b>${fmt(x.c,1)}</b></td><td class="n">${fmt(x.cum)}</td><td class="n">${eur(x.cost)}</td><td class="n">${eur(x.c?x.cost/x.c:0)}</td></tr>`).join('')+`<tr><td><b>Totale</b></td><td></td><td></td><td></td><td class="n"><b>${fmt(o.reduce((a,x)=>a+x.app,0))}</b></td><td class="n"><b>${fmt(o.reduce((a,x)=>a+x.cap,0))}</b></td><td></td><td></td><td class="n"><b>${fmt(R.tot,1)}</b></td><td></td><td class="n"><b>${eur(R.cost)}</b></td><td class="n"><b>${eur(R.tot?R.cost/R.tot:0)}</b></td></tr>`;
+  month();weeks();consView();save();
+}
+function month(){
+  const x=R.out[S.sel],p=S.p;
+  $('mtitle').textContent=M[S.sel]+' 2027: dalla chiamata al contratto';
+  $('mpick').innerHTML=M.map((m,j)=>`<button data-sel="${j}" class="${j===S.sel?'on':''}">${m.slice(0,3)}</button>`).join('');
+  $('mk').innerHTML=`<div class="k main"><b>${fmt(x.c,1)}</b><span>contratti nel mese</span></div><div class="k"><b>${GG[x.i]}</b><span>giorni lavorativi${CO[x.i]<1?' · stagionalità −'+fmt((1-CO[x.i])*100)+'%':''}</span></div><div class="k"><b>${fmt(x.occ*100)}%</b><span>agende occupate</span></div><div class="k"><b>${eur(x.cost)}</b><span>costo del mese · ${eur(x.c?x.cost/x.c:0)} per contratto</span></div>`;
+  const resp=x.calls*p.risp/100,intr=resp*p.inter/100,mx=x.calls||1;
+  const st=(l,v,sub)=>`<div class="row"><div>${l}<small>${sub}</small></div><div class="bar"><i style="width:${Math.max(0.6,v/mx*100)}%"></i></div><div class="v">${fmt(v,v<20?1:0)}</div></div>`;
+  $('funnel').innerHTML=st('Chiamate',x.calls,x.nS+' Setter')+st('Risposte',resp,p.risp+'% delle chiamate')+st('Interessati',intr,p.inter+'% delle risposte')+st('Appuntamenti fissati',x.app,p.fiss+'% degli interessati')+st('Appuntamenti gestibili',x.booked,'limite: '+fmt(x.cap)+' spazi')+st('Consulenze svolte',x.held,p.pres+'% dei gestiti')+st('Contratti',x.c,fmt(x.rate*100,1)+' ogni 100 appuntamenti');
+  $('mmsg').innerHTML=x.occ>1.001?`<div class="msg w">${fmt(x.app-x.cap)} appuntamenti restano senza consulenza.</div>`:x.occ<0.6?`<div class="msg w">Agende occupate solo al ${fmt(x.occ*100)}%: mancano appuntamenti.</div>`:`<div class="msg g">Setter e agende in equilibrio.</div>`;
+  $('closers').innerHTML='<tr><th>Chi chiude</th><th>Ruolo</th><th class="n">Spazi</th><th class="n">Appuntamenti</th><th class="n">Contratti</th><th class="n">Provvigioni</th><th class="n">Costo</th></tr>'+x.cl.map(o=>`<tr><td>${esc(o.x.n)}${o.k===0?' <span class="tag">primo mese</span>':''}</td><td>${ROLE[o.x.r]}</td><td class="n">${fmt(o.cap)}</td><td class="n">${fmt(o.app)}</td><td class="n">${fmt(o.c,1)}</td><td class="n">${o.x.r==='C'?eur(o.comm):'—'}</td><td class="n">${eur(o.cost)}</td></tr>`).join('');
+}
+
+/* ---------- settimane ---------- */
+const MS=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const FEST=['0-1','0-6','2-29','3-25','4-1','5-2','7-15','10-1','11-8','11-25','11-26'];
+const closed=(i,d)=>FEST.includes(i+'-'+d)||(i===7&&d>=9&&d<=23)||(i===11&&d>=24);
+function weeksOf(i){
+  const n=new Date(2027,i+1,0).getDate(),w=[];let cur=null;
+  for(let d=1;d<=n;d++){const wd=new Date(2027,i,d).getDay();
+    if(!cur||wd===1){cur={a:d,b:d,d:0,wd:0};w.push(cur)}cur.b=d;if(wd>0&&wd<6){cur.wd++;if(!closed(i,d))cur.d++}}
+  const W=w.filter(x=>x.wd>0);
+  W.forEach((x,j)=>{x.lab=x.a===x.b?`${x.a} ${MS[i]}`:`${x.a}–${x.b} ${MS[i]}`;x.n=j+1});
+  return W;
+}
+function weeks(){
+  const i=S.sel,x=R.out[i],p=S.p,W=weeksOf(i);if(S.wk==null||S.wk>=W.length)S.wk=0;
+  const w=W[S.wk],gm=W.reduce((a,v)=>a+v.d,0)||1,f=w.d/gm,co=CO[i],rate=x.rate,rc=rate&&p.pres?rate/(p.pres/100):0;
+  $('wtitle').textContent=`Obiettivi settimanali · ${M[i]} 2027`;
+  $('wmpick').innerHTML=M.map((m,j)=>`<button data-sel="${j}" class="${j===i?'on':''}">${m.slice(0,3)}</button>`).join('');
+  $('wpick').innerHTML=W.map((v,j)=>`<button data-wk="${j}" class="${j===S.wk?'on':''}">Settimana ${v.n} · ${v.lab}${v.d?'':' · chiusura'}</button>`).join('');
+  const setters=S.team.map((t,ix)=>({t,ix})).filter(o=>o.t.r==='S'&&o.t.m<=i).map(o=>{const k=i-o.t.m,r=k<3?RS[k]:1,calls=p.call*r*co*w.d;return {...o,k,r,calls,resp:calls*p.risp/100,intr:calls*p.risp/100*p.inter/100,app:calls*R.apS/p.call}});
+  const appT=x.app*f,bookT=x.booked*f,heldT=bookT*p.pres/100,cT=x.c*f;
+  $('wk').innerHTML=`<div class="k main"><b>${fmt(cT,1)}</b><span>contratti attesi nella settimana · ${fmt(x.c,1)} nel mese</span></div><div class="k"><b>${w.d}</b><span>giorni lavorativi (${w.lab})${co<1?' · stagionalità −'+fmt((1-co)*100)+'%':''}</span></div><div class="k"><b>${fmt(appT)}</b><span>appuntamenti da fissare, tutte le Setter</span></div><div class="k"><b>${fmt(heldT)}</b><span>consulenze da svolgere, tutti i venditori</span></div>`;
+  $('wset').innerHTML='<tr><th>Setter</th><th class="n">Ritmo</th><th class="n">Chiamate</th><th class="n">Risposte</th><th class="n">Interessati</th><th class="n">Appuntamenti fissati</th><th class="n">Appuntamenti al giorno</th></tr>'+
+    (setters.length?setters.map(o=>`<tr><td>${esc(o.t.n)}${o.k<2&&o.t.m>=0?` <span class="tag">${o.k+1}° mese</span>`:''}</td><td class="n">${fmt(o.r*co*100)}%</td><td class="n">${fmt(o.calls)}</td><td class="n">${fmt(o.resp)}</td><td class="n">${fmt(o.intr)}</td><td class="n"><b>${fmt(o.app)}</b></td><td class="n">${fmt(w.d?o.app/w.d:0,1)}</td></tr>`).join('')+
+    `<tr><td><b>Totale</b></td><td></td><td class="n"><b>${fmt(setters.reduce((a,o)=>a+o.calls,0))}</b></td><td class="n"><b>${fmt(setters.reduce((a,o)=>a+o.resp,0))}</b></td><td class="n"><b>${fmt(setters.reduce((a,o)=>a+o.intr,0))}</b></td><td class="n"><b>${fmt(setters.reduce((a,o)=>a+o.app,0))}</b></td><td></td></tr>`:'<tr><td>Nessuna Setter in questo mese.</td></tr>');
+  $('wsetn').textContent=`Ritmo: 100% è il pieno regime di ${fmt(p.call)} chiamate e ${fmt(R.apS,1)} appuntamenti al giorno. Le nuove Setter partono al 50% nel primo mese e all’80% nel secondo${co<1?'; in questo mese vale anche la stagionalità':''}. Appuntamenti da fissare preferibilmente entro 48 ore.`;
+  $('wcl').innerHTML='<tr><th>Chi chiude</th><th>Ruolo</th><th class="n">Spazi in agenda</th><th class="n">Consulenze in agenda</th><th class="n">Consulenze svolte</th><th class="n">Contratti</th><th class="n">Chiusura sulle svolte</th></tr>'+
+    (x.cl.length?x.cl.map(o=>`<tr><td>${esc(o.x.n)}${o.k===0?' <span class="tag">primo mese</span>':''}</td><td>${ROLE[o.x.r]}</td><td class="n">${fmt(o.cap*f)}</td><td class="n">${fmt(o.app*f)}</td><td class="n">${fmt(o.app*f*p.pres/100)}</td><td class="n"><b>${fmt(o.c*f,1)}</b></td><td class="n">${fmt(rc*100,1)}%</td></tr>`).join('')+
+    `<tr><td><b>Totale</b></td><td></td><td class="n"><b>${fmt(x.cap*f)}</b></td><td class="n"><b>${fmt(bookT)}</b></td><td class="n"><b>${fmt(heldT)}</b></td><td class="n"><b>${fmt(cT,1)}</b></td><td></td></tr>`:'<tr><td>Nessun venditore in questo mese.</td></tr>');
+  let cum=0;
+  $('wmonth').innerHTML='<tr><th>Settimana</th><th class="n">Giorni</th><th class="n">Setter</th><th class="n">Chiamate</th><th class="n">Appuntamenti fissati</th><th class="n">Consulenze svolte</th><th class="n">Contratti</th><th class="n">Contratti cumulati nel mese</th></tr>'+
+    W.map((v,j)=>{const g=v.d/gm;cum+=x.c*g;return `<tr data-wkrow="${j}" class="${j===S.wk?'cur':''}" style="cursor:pointer"><td>${v.n} · ${v.lab}</td><td class="n">${v.d}</td><td class="n">${x.nS}</td><td class="n">${fmt(x.calls*g)}</td><td class="n">${fmt(x.app*g)}</td><td class="n">${fmt(x.held*g)}</td><td class="n"><b>${fmt(x.c*g,1)}</b></td><td class="n">${fmt(cum,1)} su ${fmt(x.c,1)}</td></tr>`}).join('');
+}
+function consStats(){
+  return S.team.map((x,ix)=>({x,ix})).filter(o=>o.x.r==='C').map(o=>{const ms=[];for(let k=0;k<3;k++){const i=o.x.m+k;if(i>11)break;const cl=R.out[i].cl.find(c=>c.ix===o.ix);ms.push(cl?cl.c:0)}const c3=ms.reduce((a,b)=>a+b,0);return {...o,ms,c3,done:ms.length===3}});
+}
+function consView(){
+  const p=S.p,val=R.val;let be=1;while(be<80&&commOf(be,val)<p.base)be++;
+  const cs=consStats();
+  $('ck').innerHTML=`<div class="k main"><b>${be}</b><span>contratti al mese per coprire la base di ${eur(p.base)}</span></div><div class="k"><b>${eur(commOf(11,val))}</b><span>provvigioni con 11 contratti al mese (${fmt(tier(11))}%)</span></div><div class="k"><b>${fmt(11/(p.sC*20)*100,1)}</b><span>contratti ogni 100 appuntamenti per arrivare a 11 con un’agenda piena</span></div><div class="k"><b>${cs.filter(c=>c.c3>=9).length} su ${cs.length}</b><span>consulenti che rispettano l’impegno dei 9 contratti</span></div>`;
+  $('tiers').innerHTML='<tr><th class="n">Contratti nel mese</th><th class="n">Aliquota</th><th class="n">Provvigioni</th><th class="n">Pagato dall’azienda</th><th class="n">Per contratto</th></tr>'+[1,3,5,6,8,9,11,15,16,20,25,26,31].map(n=>{const cm=commOf(n,val),pay=Math.max(p.base,cm);return `<tr${n===be?' class="cur"':''}><td class="n">${n}</td><td class="n">${tier(n)}%</td><td class="n">${eur(cm)}</td><td class="n">${eur(pay)}</td><td class="n">${eur(pay/n)}</td></tr>`}).join('');
+  $('cons').innerHTML=cs.length?'<tr><th>Consulente</th><th>Ingresso</th><th class="n">1° mese</th><th class="n">2° mese</th><th class="n">3° mese</th><th class="n">Totale</th><th>Impegno di 9</th></tr>'+cs.map(c=>`<tr><td>${esc(c.x.n)}</td><td>${M[c.x.m]||''}</td>${[0,1,2].map(k=>`<td class="n">${c.ms[k]!==undefined?fmt(c.ms[k],1):'—'}</td>`).join('')}<td class="n"><b>${fmt(c.c3,1)}</b></td><td>${!c.done?'<span class="tag">fuori dal 2027</span>':c.c3>=9?'<span class="tag g">rispettato</span>':'<span class="tag w">non rispettato</span>'}</td></tr>`).join(''):'<tr><td>Nessun consulente nel piano. Aggiungilo nella pagina Risorse.</td></tr>';
+}
+function chart1(){
+  const s=$('f1').querySelector('svg'),W=s.clientWidth||700,H=s.clientHeight||300,l=36,r=58,t=18,b=30,iw=W-l-r,ih=H-t-b,o=R.out,tg=S.p.target;
+  const mc=Math.max(10,...o.map(d=>d.c))*1.18,mt=Math.max(tg,R.tot)*1.08,bw=iw/12,y1=v=>t+ih-v/mc*ih,y2=v=>t+ih-v/mt*ih,sm=W<520;
+  let g='';o.forEach((d,i)=>{const x=l+i*bw+bw*.18;g+=`<rect x="${x}" y="${y1(d.c)}" width="${bw*.64}" height="${t+ih-y1(d.c)}" rx="3" fill="#3D85D7" opacity="${i===S.sel?1:.75}"/>`;if(!sm)g+=`<text x="${x+bw*.32}" y="${y1(d.c)-5}" text-anchor="middle" font-size="11" fill="currentColor">${fmt(d.c)}</text>`;g+=`<text x="${l+i*bw+bw/2}" y="${H-10}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${sm?M[i][0]:M[i].slice(0,3)}</text>`});
+  g+=`<line x1="${l}" x2="${W-r}" y1="${y2(tg)}" y2="${y2(tg)}" stroke="currentColor" stroke-dasharray="5 4" opacity=".55"/><text x="${W-r+4}" y="${y2(tg)+4}" font-size="11" fill="currentColor">${fmt(tg)}</text>`;
+  g+=`<polyline fill="none" stroke="#e07a1f" stroke-width="2.5" points="${o.map((d,i)=>(l+i*bw+bw/2)+','+y2(d.cum)).join(' ')}"/><text x="${W-r+4}" y="${y2(R.tot)+(Math.abs(y2(R.tot)-y2(tg))<14?16:4)}" font-size="11" font-weight="700" fill="#e07a1f">${fmt(R.tot)}</text>`;
+  g+=`<line x1="${l}" x2="${W-r}" y1="${t+ih}" y2="${t+ih}" stroke="currentColor" opacity=".3"/>`;s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
+}
+function chart2(){
+  const s=$('f2').querySelector('svg'),W=s.clientWidth||700,H=s.clientHeight||240,l=36,r=16,t=26,b=28,iw=W-l-r,ih=H-t-b,o=R.out,sm=W<520;
+  const mx=Math.max(6,...o.map(d=>d.nS+d.nFT+d.nPT+d.nC)),bw=iw/12,y=v=>t+ih-v/mx*ih,cols=[['nS','#3D85D7','Setter'],['nFT','#0A0D16','Seller a tempo pieno'],['nPT','#8b93a3','Seller part-time'],['nC','#e07a1f','Consulenti']];
+  let g='';o.forEach((d,i)=>{let acc=0;const x=l+i*bw+bw*.2;cols.forEach(([k,c])=>{const v=d[k];if(!v)return;g+=`<rect x="${x}" y="${y(acc+v)}" width="${bw*.6}" height="${y(acc)-y(acc+v)}" fill="${c}" stroke="var(--card)" stroke-width="1"/>`;acc+=v});if(!sm)g+=`<text x="${x+bw*.3}" y="${y(acc)-5}" text-anchor="middle" font-size="11" fill="currentColor">${acc}</text>`;g+=`<text x="${l+i*bw+bw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${sm?M[i][0]:M[i].slice(0,3)}</text>`});
+  let lx=l;cols.forEach(([k,c,n])=>{g+=`<rect x="${lx}" y="6" width="11" height="11" fill="${c}"/><text x="${lx+15}" y="16" font-size="11" fill="currentColor">${n}</text>`;lx+=n.length*6.2+34});
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
+}
+
+/* ---------- parametri ---------- */
+$('sliders').classList.add('par');
+$('sliders').innerHTML=SL.map(([g,d,arr])=>`<div class="card"><h3>${g}</h3><p class="note" style="margin:0 0 4px">${d}</p>${arr.map(s=>`<div class="fld"><label for="s-${s[0]}">${s[1]}${s[7]?`<small>${s[7]}</small>`:''}</label><div class="inp"><input type="number" inputmode="decimal" id="s-${s[0]}" data-p="${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"><span>${s[6]}</span></div></div>`).join('')}${g==='Setter'?'<p class="note" id="apsn"></p>':''}</div>`).join('');
+
+/* ---------- eventi ---------- */
+document.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.p){const v=parseFloat(String(el.value).replace(',','.'));if(isFinite(v)){S.p[el.dataset.p]=Math.min(+el.max,Math.max(+el.min,v));render()}}
+  else if(el.dataset.q!==undefined){S.q[+el.dataset.q]=parseFloat(el.value)||0;R=model();renderSoft()}
+  else if(el.dataset.name!==undefined){S.team[+el.dataset.name].n=el.value;save()}});
+function renderSoft(){const a=document.activeElement,id=a&&a.dataset&&a.dataset.q;render();if(id!==undefined){const e=document.querySelector(`[data-q="${id}"]`);if(e){e.focus();const v=e.value;e.value='';e.value=v}}}
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.p){el.value=+(+S.p[el.dataset.p]).toFixed(2);return}if(el.dataset.start!==undefined){S.team[+el.dataset.start].m=+el.value;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button,tr[data-m],tr[data-wkrow]');if(!b)return;
+  if(b.dataset.wkrow!==undefined){S.wk=+b.dataset.wkrow;render();return}
+  if(b.dataset.add){const r=b.dataset.add,m=Math.max(0,S.sel>11?0:0);const lab=r==='S'?'Nuova Setter':r==='C'?'Consulente':r==='FT'?'Nuova Seller tempo pieno':'Nuova Seller part-time';S.team.push({n:lab+' '+(S.team.filter(x=>x.r===r&&x.m>=0).length+1),r,m});render()}
+  else if(b.dataset.del){S.team.splice(+b.dataset.del,1);render()}
+  else if(b.dataset.pre){const pr=PRE[b.dataset.pre];S.team=pr.f();S.q=[...pr.q];render()}
+  else if(b.dataset.sel){S.sel=+b.dataset.sel;S.wk=0;render()}
+  else if(b.dataset.wk){S.wk=+b.dataset.wk;render()}
+  else if(b.dataset.m!==undefined){S.sel=+b.dataset.m;location.hash='mese'}
+  else if(b.id==='qflat'){const v=Math.round(S.p.pres*S.p.chiu/100*10)/10;S.q=[v,v,v,v];render()}
+  else if(b.id==='reset'){S.p={...DEF};render()}});
+const views=['panoramica','parametri','risorse','crescita','mese','settimane','consulenti'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'panoramica';views.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));render()}
+window.addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>{if(R){chart1();chart2()}});ro.observe($('f1'));ro.observe($('f2'));
+route();
+}
+</script>
+</body>
+</html>
